@@ -7,7 +7,7 @@ html { scroll-behavior:smooth; }
 body { margin:0; min-height:100vh; background:var(--bg); color:var(--white); font-family:var(--font-book); }
 a { color:inherit; text-decoration:none; }
 .site-header { position:relative; z-index:5; display:flex; align-items:center; justify-content:space-between; width:min(1120px,calc(100% - 48px)); margin:auto; padding:22px 0; border-bottom:1px solid #262626; background:#000; box-shadow:0 0 0 100vmax #000; clip-path:inset(0 -100vmax); transition:outline .15s ease; }
-.site-header:hover, .site-header:focus-within { outline:5px solid #fff; outline-offset:-5px; }
+.site-header:has(a:focus-visible) { outline:5px solid #fff; outline-offset:-5px; }
 .brand { display:flex; align-items:center; gap:12px; font:700 15px var(--font-heavy); letter-spacing:.04em; }
 .brand img { object-fit:contain; }
 .brand .brand-icon { width:34px; height:34px; }
@@ -78,6 +78,25 @@ body:has(.hero) { background-image:none; }
 body:has(.hero) .footer { position:relative; z-index:1; }
 .hero { position:relative; z-index:1; }
 
+.featured-video {
+  height:auto;
+  min-height:0;
+  display:grid;
+  place-items:center;
+  padding:clamp(40px, 7vw, 100px) 24px;
+}
+.video-frame {
+  width:min(960px, 100%);
+  aspect-ratio:16 / 9;
+  background:#071b33;
+  overflow:hidden;
+}
+.video-frame iframe {
+  display:block;
+  width:100%;
+  height:100%;
+  border:0;
+}
 
 
 
@@ -98,6 +117,3 @@ body:has(.hero) .footer { position:relative; z-index:1; }
 
 
 
-/* Remove the pointer hover outline while retaining keyboard focus. */
-.site-header:hover, .site-header:focus-within { outline:none; }
-.site-header:has(a:focus-visible) { outline:5px solid #fff; outline-offset:-5px; }
