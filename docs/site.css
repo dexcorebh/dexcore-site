@@ -121,6 +121,40 @@ body:has(.hero) .footer { position:relative; z-index:1; }
   .featured-video { grid-template-columns:1fr; }
 }
 
+.hero {
+  width:100%;
+  margin:0;
+  isolation:isolate;
+  overflow:hidden;
+  box-shadow:none;
+  clip-path:none;
+}
+.hero-preview {
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .65s ease;
+}
+.hero-preview video {
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.hero-preview::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:rgba(17, 120, 223, .62);
+}
+.hero.is-previewing .hero-preview { opacity:1; }
+.hero-logo { transition:transform .35s ease; }
+.hero.is-previewing .hero-logo { transform:translateY(-12px); }
+@media (prefers-reduced-motion:reduce) {
+  .hero-preview, .hero-logo { transition:none; }
+}
+
 
 
 
