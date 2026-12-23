@@ -151,8 +151,13 @@ body:has(.hero) .footer { position:relative; z-index:1; }
 .hero.is-previewing .hero-preview { opacity:1; }
 .hero-logo { transition:transform .35s ease; }
 .hero.is-previewing .hero-logo { transform:translateY(-12px); }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .hero:hover .hero-logo { transform:translateY(-12px); }
+}
+.hero:focus-within .hero-logo { transform:translateY(-12px); }
 @media (prefers-reduced-motion:reduce) {
   .hero-preview, .hero-logo { transition:none; }
+  .hero:focus-within .hero-logo { transform:none; }
 }
 
 
