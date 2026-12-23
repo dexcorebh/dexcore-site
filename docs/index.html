@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b0a">
+  <title>documentation</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/dex-favicon.svg">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="../index.html" aria-label="Dexcore home"><img class="brand-icon" src="../assets/dex-small-icon.png" alt=""><span>DEXCORE</span></a>
+    <nav class="nav" aria-label="Main navigation"><a href="index.html">Documentation</a><a class="nav-download" href="../https://github.com/dexcorebh/dexcore-site/releases/latest">DOWNLOAD</a></nav>
+  </header>
+  <main class="wrap">
+    <header class="docs-hero"><h1>Documentation</h1><p>New to BRAIN SCRIPTS? Start here. Each section shows one thing Dexcore can do and explains what the example is doing.</p></header>
+    <div class="doc-layout">
+      <nav class="doc-nav" aria-label="Documentation sections"><a href="#getting-started">START</a><a href="#game-state">MATCH DATA</a><a href="#events">EVENTS</a><a href="#follow-ups">FOLLOW-UP</a><a href="#actions">ACTIONS</a><a href="#overlay">OVERLAY</a><a class="constants-link" href="#constants">CONSTANTS</a><a href="#keyboard">KEYBOARD</a><a href="#script-data">SCRIPT DATA</a></nav>
+      <div>
+        <section id="getting-started" class="doc-section">
+          <h2>BEGIN!!</h2>
+          <p>A BRAIN SCRIPT is a small JavaScript file that Dexcore runs while you play. This example waits for your Cassidy to start a Down Signature (DSig), then asks Dexcore to use Neutral Signature (NSig) after the DSig ends.</p>
+          <div class="example"><pre class="code" tabindex="0"><code><span class="keyword">function</span> onAttack(attack, game, actions) {
+  <span class="keyword">if</span> (!attack.isPlayer || attack.moveType !== <span class="api">Dexcore.MoveType.DSIG</span>) <span class="keyword">return</span>;
+
+  <span class="keyword">const</span> player = game.player;
+  <span class="keyword">if</span> (!player || player.legend !== <span class="api">legends.Cassidy</span>) <span class="keyword">return</span>;
+
+  actions.followUpWith(<span class="api">Dexcore.Move.NSIG</span>);
+}</code></pre>
+          <ol class="steps">
+            <li><span class="inline">onAttack</span> runs when Dexcore notices an attack starting.</li>
+            <li><span class="inline">attack</span> describes that attack, <span class="inline">game</span> contains the latest match information, and <span class="inline">actions</span> lets the script ask Dexcore to do something.</li>
+            <li>The first check makes sure the attack came from you and that it was a DSig.</li>
+            <li><span class="inline">game.player</span> is your fighter. The script stops unless Dexcore identifies that fighter as Cassidy. <span class="inline">legends.Cassidy</span> is the API’s named value for Cassidy.</li>
+            <li><span class="inline">followUpWith</span> asks Dexcore to do NSig when the DSig finishes.</li>
+          </ol></div>
+          <div class="note">To use it, add the file as a BRAIN SCRIPT in Dexcore’s Scripts list. Some match details may be missing while Dexcore is reading the game, so check that a value exists before using it. If you need an event name that has no constant, you can compare the event’s text value directly.</div>
+        </section>
+        <section id="game-state" class="doc-section">
+          <h2>MATCH DATA</h2>
+          <p>Dexcore gives your script a list of fighters in <span class="inline">game.fighters</span>. For quick access, <span class="inline">game.player</span> is your fighter and <span class="inline">game.opponent</span> is the first opponent Dexcore sees. Either can be <span class="inline">null</span> when it is not available. The same player shortcut is also available as <span class="inline">Dexcore.fighter.player</span> or <span class="inline">fighter.player</span>. Use <span class="inline">isPlayer</span> to tell whether an entry in the full fighter list is yours. The older fighter field <span class="inline">local</span> still works for old scripts, but new scripts should use <span class="inline">isPlayer</span> or <span class="inline">game.player</span>. Check for missing values before calculating with them, as different builds of Brawl can change names internally.</p>
+          <div class="example"><pre class="code" tabindex="0"><code><span class="keyword">const</span> player = game.player;
+<span class="keyword">const</span> opponent = game.opponent;
+<span class="keyword">if</span> (player &amp;&amp; player.pos &amp;&amp; opponent &amp;&amp; opponent.pos) {
+  <span class="keyword">const</span> horizontalDistance = opponent.pos.x - player.pos.x;
+  actions.direction(horizontalDistance &lt; 0 ? direction.left : direction.right);
+}</code></pre>
+          <ol class="steps">
+            <li><span class="inline">game.player</span> and <span class="inline">game.opponent</span> give you the two fighter records directly.</li>
+            <li><span class="inline">pos</span> is the fighter’s position in the game. It may be missing, so the <span class="inline">if</span> check makes sure both fighters and both positions exist before using them.</li>
+            <li>The script subtracts the player’s horizontal position from the opponent’s. A negative answer means the opponent is to the left.</li>
+            <li><span class="inline">actions.direction</span> asks Dexcore to face toward the opponent.</li>
+          </ol></div>
+          <h3>More details about a fighter</h3>
+          <p>Some supported game builds provide extra information. These fields can be unavailable, so check them before using them:</p>
+          <ul class="plain-list">
+            <li><span class="inline">heroIndex</span> is the legend’s position in the game’s internal hero table.</li>
+            <li><span class="inline">heroId</span> is the game ID Dexcore looks up using <span class="inline">heroIndex</span>.</li>
+            <li><span class="inline">legend</span> is the identified legend name. It can be <span class="inline">null</span> until Dexcore can identify the legend.</li>
+            <li><span class="inline">legendCandidates</span> lists possible legends when an older hero ID matches more than one signature set.</li>
+            <li><span class="inline">moveFrame</span> is the current frame of the move. It starts at 0 and is only available for supported game profiles.</li>
+            <li><span class="inline">isOnGround</span> tells you whether the fighter is grounded. It is <span class="inline">null</span> when Dexcore cannot read it.</li>
+            <li><span class="inline">jumpCount</span> reports the remaining jumps observed from the game.</li>
+            <li><span class="inline">stunned</span>, <span class="inline">stunRemainingMs</span>, and <span class="inline">stunRemainingTicks</span> describe the fighter’s current stun state.</li>
+            <li><span class="inline">dodgeKnown</span> tells you whether dodge information is available. <span class="inline">dodgeRemainingTicks</span> and <span class="inline">dodgeDirection</span> provide the observed dodge details.</li>
+          </ul>
+          <p>To compare a name, use a supplied legend constant such as <span class="inline">legends.Cassidy</span>. You can also find the constants at <span class="inline">Dexcore.Legend</span> or <span class="inline">Dexcore.Legends</span>. These give you the exact spelling for names with spaces or accents.</p>
+          <h3>Move hitbox data</h3>
+          <p><span class="inline">worldHitboxes</span> contains estimated hitboxes in game coordinates. Each estimate includes its center, radii, frame range, and whether it is active. <span class="inline">active</span> can be <span class="inline">null</span> when the frame is unknown. Check <span class="inline">facingKnown</span> and <span class="inline">frameKnown</span> before treating an estimate as precise. <span class="inline">facingEstimate</span> remembers the last observed horizontal direction, and <span class="inline">hitboxPhaseFrame</span> estimates the frame since the power changed.</p>
+          <p>A hitbox is the game-defined area that can hit another fighter. <span class="inline">hitboxKnown</span> tells you whether Dexcore has hitbox data for the current move. When <span class="inline">hitboxes</span> is available, it contains one or more hit windows with a start frame, end frame, and oval shapes measured relative to the fighter. Each oval is stored as <span class="inline">[x, y, radiusX, radiusY]</span>, in game units. <span class="inline">activeForCollisionQuery</span> reports whether a hit window is active for the collision query. These details can be unavailable for a move or build.</p>
+        </section>
+        <section id="events" class="doc-section">
+          <h2>React to combat events</h2>
+          <p>For a dodge event, <span class="inline">event.dodgeDirection</span> contains the direction captured when the dodge started, or <span class="inline">null</span> when it is unknown.</p>
+          <p>An event is something Dexcore noticed happening in the match. Examples include an attack starting, a dodge, a hit, or a stun change. Your script receives the new events in the <span class="inline">events</span> list. Use <span class="inline">event.isPlayer</span> to check whether the event belongs to you. <span class="inline">event.isLocal</span> is an older alias kept for existing scripts.</p>
+          <div class="example"><pre class="code" tabindex="0"><code><span class="keyword">for</span> (<span class="keyword">const</span> event <span class="keyword">of</span> events) {
+  <span class="keyword">if</span> (event.type === <span class="api">Dexcore.EventType.DODGE_STARTED</span> &amp;&amp; !event.isPlayer) {
+    actions.log(<span class="string">`Opponent dodge: ${event.detail}`</span>);
+  }
+}</code></pre>
+          <ol class="steps">
+            <li>The <span class="inline">for</span> loop checks each event one at a time.</li>
+            <li>The <span class="inline">if</span> check looks for a dodge that came from an opponent.</li>
+            <li><span class="inline">actions.log</span> writes a message to Dexcore’s script log so you can see that the event was found.</li>
+          </ol></div>
+          <div class="note">Use a name from <span class="inline">Dexcore.EventType</span> when there is a matching constant. If a newer or unusual event has no constant, you can compare its text name directly, for example <span class="inline">event.type === 'dodge_started'</span>.</div>
+        </section>
+        <section id="follow-ups" class="doc-section">
+          <h2>Schedule an attack follow-up</h2>
+          <p>Use a follow-up when you want one move to happen after another move finishes. Dexcore calls <span class="inline">onAttack</span> when it notices an attack start. From inside that function, <span class="inline">actions.followUpWith</span> schedules the next move.</p>
+          <div class="example"><pre class="code" tabindex="0"><code><span class="keyword">function</span> onAttack(attack, game, actions) {
+  <span class="keyword">if</span> (!attack.isPlayer || attack.moveType !== <span class="api">Dexcore.MoveType.SLIGHT</span>) <span class="keyword">return</span>;
+
+  actions.followUpWith(<span class="api">Dexcore.Move.NAIR</span>, {
+    direction: direction.right,
+    timeoutTicks: 90
+  });
+}</code></pre>
+          <ol class="steps">
+            <li>This example only continues when your fighter starts a Side Light.</li>
+            <li>It schedules Neutral Air to happen after the Side Light finishes.</li>
+            <li><span class="inline">direction.right</span> asks for the follow-up to go right.</li>
+            <li><span class="inline">timeoutTicks: 90</span> cancels the follow-up if Dexcore has not been able to run it within 90 game updates.</li>
+          </ol></div>
+          <p>To change the move, replace <span class="inline">Dexcore.Move.NAIR</span> with another move, such as <span class="inline">Dexcore.Move.NSIG</span>. Direction names are available as <span class="inline">direction.left</span>, <span class="inline">direction.right</span>, and other values on <span class="inline">Dexcore.Direction</span>.</p>
+          <h3>After a follow-up finishes</h3>
+          <p><span class="inline">actions.attack.followUpWith</span> also schedules a follow-up from <span class="inline">onAttack</span>, like <span class="inline">actions.followUpWith</span>.</p>
+          <p>The optional <span class="inline">onComplete</span> callback runs after the follow-up finishes. It receives the follow-up attack, the current game snapshot, and actions. The attack can be <span class="inline">null</span> in some completion paths, so check it before reading it. Dexcore tracks completion for you; you do not need to poll in <span class="inline">onTick</span>.</p>
+          <h3>Jump before an aerial follow-up</h3>
+          <p>To follow one move with a jump and then an aerial, use a jump follow-up value. Dexcore waits for the triggering attack to finish, jumps, and then requests the aerial for you.</p>
+          <div class="example"><pre class="code" tabindex="0"><code><span class="keyword">function</span> onAttack(attack, game, actions) {
+  <span class="keyword">if</span> (!attack.isPlayer || attack.moveType !== Dexcore.MoveType.DLIGHT) <span class="keyword">return</span>;
+
+  actions.followUpWith(Jump_ANYAERIALMOVE(Dexcore.Move.DAIR), {
+    stallBrain: <span class="keyword">true</span>
+  });
+}</code></pre>
+            <ol class="steps"><li>This only reacts to your Down Light.</li><li><span class="inline">Jump_ANYAERIALMOVE(Dexcore.Move.DAIR)</span> means jump, then do Down Air.</li><li><span class="inline">followUpWith</span> starts that sequence after the triggering attack ends.</li><li><span class="inline">stallBrain: true</span> pauses the script’s normal brain output while Dexcore completes the follow-up.</li></ol>
+          </div>
+          <p>You can also use named values such as <span class="inline">Jump_NAIR</span>, <span class="inline">Jump_SAIR</span>, <span class="inline">Jump_DAIR</span>, <span class="inline">Jump_RECOVERY</span>, and <span class="inline">Jump_GROUND_POUND</span>. Use <span class="inline">Dexcore.FollowUpMove</span> or <span class="inline">Dexcore.JumpMove</span> to see these values on the API.</p>
+        </section>
+        <section id="actions" class="doc-section">
+          <h2>DO ANYTHING</h2>
+          <p>Actions are requests your script can send to Dexcore. Here is what each line asks it to do:</p>
+          <div class="example"><pre class="code" tabindex="0"><code>actions.direction(<span class="string">'right'</span>);
+actions.pressMove(<span class="api">Dexcore.Move.SSIG</span>, {
+  direction: <span class="string">'right'</span>,
+  manualPriority: <span class="keyword">false</span>
+});
+actions.jump();
+actions.log(<span class="string">'SSig requested'</span>);</code></pre>
+          <ol class="steps">
+            <li>Face right.</li>
+            <li>Request a Side Signature. The move names are listed under <span class="inline">Dexcore.Move</span>.</li>
+            <li><span class="inline">manualPriority: false</span> means this request does not override a move you are holding manually.</li>
+            <li>Request a jump.</li>
+            <li>Write a message to the script log.</li>
+          </ol></div>
+          <h3>Choose a move by name</h3>
+          <p><span class="inline">actions.attack</span> is a shortcut for requesting a named move with <span class="inline">actions.pressMove</span>.</p>
+          <div class="example"><pre class="code" tabindex="0"><code>actions.attack.dsig();</code></pre>
+            <ol class="steps"><li>This requests Down Signature, the same as <span class="inline">actions.pressMove(Dexcore.Move.DSIG)</span>.</li><li>You can use other move names too, such as <span class="inline">actions.attack.nsig()</span> or <span class="inline">actions.attack.slight()</span>.</li></ol>
+          </div>
+          <h3>Hold a direction or combine controls</h3>
+          <p>These actions can hold inputs for a set number of game ticks. A tick is one game update. The allowed duration is 1 to 120 ticks.</p>
+          <div class="example"><pre class="code" tabindex="0"><code>actions.walk(<span class="string">'right'</span>, { durationTicks: 20 });
+actions.sendInput([Dexcore.Input.DOWN, Dexcore.Input.LIGHT], {
+  durationTicks: 12
+});</code></pre>
+            <ol class="steps"><li>The first line holds right for 20 game ticks.</li><li>The second line presses down and light together for 12 game ticks.</li><li><span class="inline">Dexcore.Input</span> provides named controls so you do not have to type each control name yourself.</li></ol>
+          </div>
+          <div class="note">The installed combo examples include <span class="inline">overlay-showcase.js</span>, which shows more ways to use these actions.</div>
+          <h3>Throw your weapon</h3>
+          <p><span class="inline">actions.weaponThrow</span> asks Dexcore to throw the weapon your fighter is holding. You can leave the aim neutral or choose a direction.</p>
+          <div class="example"><pre class="code" tabindex="0"><code><span class="comment">// Throw with the default aim.</span>
+actions.weaponThrow();
+
+<span class="comment">// Aim the throw up and to the right.</span>
+actions.weaponThrow({ direction: direction.upRight });</code></pre>
+            <ol class="steps">
+              <li>The first call asks for one weapon-throw input using the default aim.</li>
+              <li>The second call points the throw up and to the right.</li>
+              <li>If you set a direction with <span class="inline">actions.direction</span>, a throw without its own direction uses that direction.</li>
+            </ol>
+          </div>
+        </section>
+        <section id="overlay" class="doc-section">
+          <h2>DISPLAY INFO</h2>
+          <h3>Use a fighter’s screen position</h3>
+          <p><span class="inline">screenPos</span> already contains the projected position. Its x and y values are normalized to the game window. It can be <span class="inline">null</span> when the camera transform is unavailable.</p>
+          <div class="example"><pre class="code" tabindex="0"><code><span class="keyword">function</span> onTick(game, events, actions) {
+  <span class="keyword">const</span> player = game.player;
+  <span class="keyword">if</span> (!player || !player.screenPos || !player.screenPos.visible) <span class="keyword">return</span>;
+
+  actions.overlay.box(<span class="string">'player-marker'</span>, {
+    x: player.screenPos.x,
+    y: player.screenPos.y,
+    shape: <span class="string">'ellipse'</span>,
+    color: <span class="string">'#42d9ff'</span>,
+    opacity: 0.5,
+    smooth: <span class="keyword">false</span>,
+    durationMs: 100
+  });
+}</code></pre>
+            <ol class="steps"><li>Get your fighter and check that its screen position exists and is visible.</li><li>The marker is centered at the fighter’s projected position.</li><li><span class="inline">shape</span> selects an ellipse. Other choices are <span class="inline">'parallelogram'</span> and <span class="inline">'textured'</span>.</li><li><span class="inline">opacity</span> ranges from 0 to 1. Setting <span class="inline">smooth</span> to false moves the marker immediately.</li><li><span class="inline">durationMs</span> removes the marker shortly after updates stop.</li></ol>
+          </div>
+          <h3>Convert a world position yourself</h3>
+          <p>Game positions and screen positions are different. The game position tells you where a fighter is in the match world. The camera changes that into a screen position you can use to draw over the game window.</p>
+          <div class="example"><pre class="code" tabindex="0"><code><span class="keyword">for</span> (<span class="keyword">const</span> player <span class="keyword">of</span> game.fighters) {
+  <span class="keyword">if</span> (!player.pos) <span class="keyword">continue</span>;
+
+  <span class="keyword">const</span> camera = Dexcore.camera;
+  <span class="keyword">if</span> (!camera) <span class="keyword">continue</span>;
+
+  <span class="keyword">const</span> screen = camera.worldToScreen(player.pos);
+  <span class="keyword">if</span> (!screen || !screen.visible) <span class="keyword">continue</span>;
+
+  <span class="comment">// Draw this player's labels and box here.</span>
+}</code></pre>
+          <ol class="steps">
+            <li>The loop visits every fighter Dexcore currently sees.</li>
+            <li><span class="inline">player.pos</span> can be missing. If it is, <span class="inline">continue</span> skips this fighter and moves to the next one.</li>
+            <li>The camera may be unavailable, so the script checks that it exists before using it.</li>
+            <li><span class="inline">worldToScreen</span> converts the fighter’s game position into screen coordinates. It can return no result, so check that too.</li>
+            <li><span class="inline">screen.visible</span> tells you whether the fighter is on screen. Skip drawing when it is false.</li>
+            <li>Put your <span class="inline">actions.overlay.text</span> or <span class="inline">actions.overlay.box</span> calls where the comment is.</li>
+          </ol></div>
+        </section>
+        <section id="constants" class="doc-section">
+          <h2>RAW CONSTANTS &amp; TYPES</h2>
+          <h3>Moves</h3>
+          <pre class="code"><code>type DexcoreMove =
+  'nsig' | 'ssig' | 'dsig' |
+  'nlight' | 'slight' | 'dlight' |
+  'nair' | 'sair' | 'dair' |
+  'recovery' | 'groundpound';
+
+Dexcore.Move = {
+  NSIG: 'nsig', SSIG: 'ssig', DSIG: 'dsig',
+  NLIGHT: 'nlight', SLIGHT: 'slight', DLIGHT: 'dlight',
+  NAIR: 'nair', SAIR: 'sair', DAIR: 'dair',
+  RECOVERY: 'recovery', GROUND_POUND: 'groundpound'
+};</code></pre>
+          <h3>Move types</h3>
+          <pre class="code"><code>type DexcoreMoveType = DexcoreMove;
+
+Dexcore.MoveType = {
+  NSIG: 'nsig', SSIG: 'ssig', DSIG: 'dsig',
+  NLIGHT: 'nlight', SLIGHT: 'slight', DLIGHT: 'dlight',
+  NAIR: 'nair', SAIR: 'sair', DAIR: 'dair',
+  RECOVERY: 'recovery', GROUND_POUND: 'groundpound'
+};</code></pre>
+          <h3>Events</h3>
+          <pre class="code"><code>type DexcoreEventType =
+  'attack_started' | 'attack_phase' | 'dodge_started' |
+  'hit_received' | 'opponent_hit_observed' |
+  'stun_changed' | 'observed';
+
+Dexcore.EventType = {
+  ATTACK_STARTED: 'attack_started',
+  ATTACK_PHASE: 'attack_phase',
+  DODGE_STARTED: 'dodge_started',
+  HIT_RECEIVED: 'hit_received',
+  OPPONENT_HIT_OBSERVED: 'opponent_hit_observed',
+  STUN_CHANGED: 'stun_changed',
+  OBSERVED: 'observed'
+};</code></pre>
+          <h3>Directions</h3>
+          <pre class="code"><code>type DexcoreDirection =
+  'spot' | 'neutral' | 'up' | 'down' | 'left' | 'right' |
+  'up-left' | 'up-right' | 'down-left' | 'down-right';
+
+direction = Dexcore.Direction = {
+  spot: 'spot', neutral: 'neutral',
+  up: 'up', down: 'down', left: 'left', right: 'right',
+  upLeft: 'up-left', upRight: 'up-right',
+  downLeft: 'down-left', downRight: 'down-right'
+};</code></pre>
+          <h3>Legends</h3>
+          <pre class="code"><code>legends = Dexcore.Legend = Dexcore.Legends = {
+  Ada: 'Ada', Arcadia: 'Arcadia', Artemis: 'Artemis', Asuri: 'Asuri',
+  Aurus: 'Aurus', Azoth: 'Azoth', Barraza: 'Barraza', Bodvar: 'Bödvar',
+  Bödvar: 'Bödvar', Brynn: 'Brynn', Caspian: 'Caspian', Cassidy: 'Cassidy',
+  Cross: 'Cross', Diana: 'Diana', Dusk: 'Dusk', Ember: 'Ember',
+  Ezio: 'Ezio', Fait: 'Fait', Gnash: 'Gnash', Hattori: 'Hattori',
+  Imugi: 'Imugi', Isaiah: 'Isaiah', Jaeyun: 'Jaeyun', Jhala: 'Jhala',
+  Jiro: 'Jiro', Kaya: 'Kaya', KingZuva: 'King Zuva', Koji: 'Koji',
+  Kor: 'Kor', LadyVera: 'Lady Vera', LinFei: 'Lin Fei', Loki: 'Loki',
+  LordVraxx: 'Lord Vraxx', Lucien: 'Lucien', Magyar: 'Magyar', Mako: 'Mako',
+  Mirage: 'Mirage', Mordex: 'Mordex', Morgwyn: 'Morgwyn', Munin: 'Munin',
+  Nix: 'Nix', Onyx: 'Onyx', Orion: 'Orion', Petra: 'Petra', Priya: 'Priya',
+  QinghuaBaobao: 'Qinghua &amp; Baobao', QueenNai: 'Queen Nai',
+  Ragnir: 'Ragnir', Ransom: 'Ransom', Rayman: 'Rayman',
+  RedRaptor: 'Red Raptor', Reno: 'Reno', Rupture: 'Rupture',
+  Scarlet: 'Scarlet', Sentinel: 'Sentinel', Seven: 'Seven', Sidra: 'Sidra',
+  SirRoland: 'Sir Roland', Teros: 'Teros', Tezca: 'Tezca', Thatch: 'Thatch',
+  Thea: 'Thea', Thor: 'Thor', Ulgrim: 'Ulgrim', Val: 'Val', Vector: 'Vector',
+  Vivi: 'Vivi', Volkov: 'Volkov', WuShang: 'Wu Shang', Xull: 'Xull',
+  Yumiko: 'Yumiko', Zariel: 'Zariel'
+};</code></pre>
+          <h3>Newer data fields</h3>
+          <pre class="code"><code>interface DexcoreFighter {
+  heroIndex: number | null;
+  heroId: number | null;
+  legend: string | null;
+  legendCandidates: readonly string[] | null;
+  moveFrame: number | null;
+  hitboxPhaseFrame: number | null;
+  facingEstimate: 'left' | 'right' | null;
+  hitboxKnown: boolean;
+  hitboxes: readonly DexcoreHitboxCast[] | null;
+  worldHitboxes: readonly DexcoreWorldHitbox[] | null;
+  screenPos: { x: number; y: number; visible: boolean } | null;
+  isOnGround: boolean | null;
+  jumpCount: number | null;
+  stunned: boolean;
+  stunRemainingMs: number;
+  stunRemainingTicks: number;
+  dodgeKnown: boolean;
+  dodgeRemainingTicks: number;
+  dodgeDirection: number | null;
+}
+
+interface DexcoreHitboxCast {
+  startFrame: number;
+  endFrame: number;
+  activeForCollisionQuery: boolean;
+  ellipses: readonly (readonly [number, number, number, number])[];
+}
+
+interface DexcoreWorldHitbox {
+  x: number; y: number;
+  radiusX: number; radiusY: number;
+  startFrame: number; endFrame: number;
+  active: boolean | null;
+  facingKnown: boolean;
+  frameKnown: boolean;
+  estimated: true;
+}
+
+interface DexcoreGameSnapshot {
+  camera: { offsetX: number; offsetY: number; scaleX: number; scaleY: number } | null;
+  items: null;
+}
+
+interface DexcoreCombatEvent {
+  dodgeDirection: string | null;
+}</code></pre>
+          <h3>Overlay and follow-up options</h3>
+          <pre class="code"><code>interface DexcoreOverlayBoxOptions {
+  shape?: 'parallelogram' | 'ellipse' | 'textured';
+  opacity?: number; // 0 to 1
+  smooth?: boolean;
+}
+
+interface DexcoreFollowUpOptions extends DexcoreActionOptions {
+  morph?: boolean;
+  waitUntil?: 'idle';
+  jumpFirst?: boolean;
+  stallBrain?: boolean;
+  timeoutTicks?: number;
+  onComplete?: (attack: DexcoreAttack, game: DexcoreGameSnapshot,
+    actions: DexcoreActions) => void;
+}</code></pre>
+          <p>For the weapon throw follow-up, <span class="inline">morph</span> enables retries until the hero changes or the weapon is lost. The follow-up constant is <span class="inline">Dexcore.FollowUpMove.WEAPON_THROW</span>.</p>
+          <h3>Script settings</h3>
+          <p><span class="inline">settings</span> and <span class="inline">Dexcore.settings</span> contain the script’s configured values from its Dexcore metadata block.</p>
+          <pre class="code"><code>settings: Readonly&lt;Record&lt;string, boolean | number&gt;&gt;;</code></pre>
+          <h3>Brain planner types</h3>
+          <pre class="code"><code>interface DexcoreBrainMode {
+  enabled?: boolean;
+  autoDodge?: boolean;
+  extensions?: boolean;
+  stunExtension?: boolean;
+  dodgeExtension?: boolean;
+  manual?: boolean;
+  movementNone?: boolean;
+  autoRead?: boolean;
+  movement?: 'Human' | 'Balanced' | 'Aggressive' | 'None' | 'Custom';
+  tuning?: Partial&lt;Record&lt;'lead' | 'window' | 'opponent_reaction' |
+    'hit_chance' | 'max_risk', number&gt;&gt;;
+}
+
+interface DexcoreGameSnapshot {
+  plan: { move: DexcorePlanMove | null;
+    direction: 'left' | 'right' | 'neutral'; mask: number } | null;
+}
+
+interface DexcoreActions {
+  brain: {
+    configure(mode: DexcoreBrainMode): void;
+    suppressPlan(move: DexcorePlanMove): void;
+    allowPlan(move: DexcorePlanMove): void;
+  };
+}</code></pre>
+          <h3>Weapon throw options</h3>
+          <pre class="code"><code>interface DexcoreWeaponThrowOptions {
+  atTick?: number;
+  weapon?: string;
+  legend?: string;
+  manualPriority?: boolean;
+  direction?: DexcoreDirection;
+}
+
+actions.weaponThrow(options?: DexcoreWeaponThrowOptions | boolean): void;</code></pre>
+          <h3>Jump follow-ups and weapons</h3>
+          <pre class="code"><code>type DexcoreAerialMove = 'nair' | 'sair' | 'dair' | 'recovery' | 'groundpound';
+type DexcoreJumpFollowUpMove = 'jump_nair' | 'jump_sair' | 'jump_dair' |
+  'jump_recovery' | 'jump_groundpound';
+type DexcoreFollowUpMove = DexcoreMove | DexcoreJumpFollowUpMove | 'weapon_throw';
+
+Dexcore.FollowUpMove = Dexcore.JumpMove = {
+  WEAPON_THROW: 'weapon_throw',
+  JUMP_NAIR: 'jump_nair', JUMP_SAIR: 'jump_sair', JUMP_DAIR: 'jump_dair',
+  JUMP_RECOVERY: 'jump_recovery', JUMP_GROUND_POUND: 'jump_groundpound',
+  ANYAERIALMOVE: (move) => 'jump_' + move
+};
+
+Jump_NAIR; Jump_SAIR; Jump_DAIR; Jump_RECOVERY; Jump_GROUND_POUND;
+Jump_ANYAERIALMOVE(Dexcore.Move.DAIR);</code></pre>
+          <h3>Weapon names</h3>
+          <pre class="code"><code>Dexcore.Weapon = Dexcore.Weapons = weapons = {
+  Axe: 'Axe', Base: 'Base', Unarmed: 'Base', Boots: 'Boots',
+  BattleBoots: 'Boots', Bow: 'Bow', Cannon: 'Cannon', Chakram: 'Chakram',
+  Chakrams: 'Chakram', Fists: 'Fists', Gauntlets: 'Fists',
+  Greatsword: 'Greatsword', Hammer: 'Hammer', Katar: 'Katar', Katars: 'Katar',
+  Lance: 'Lance', RocketLance: 'Lance', Orb: 'Orb', Pistol: 'Pistol',
+  Blasters: 'Pistol', Scythe: 'Scythe', Spear: 'Spear', Sword: 'Sword'
+};</code></pre>
+          <p><span class="inline">Dexcore.Weapon</span>, <span class="inline">Dexcore.Weapons</span>, and <span class="inline">weapons</span> provide the same weapon names. Aliases such as <span class="inline">BattleBoots</span> and <span class="inline">Boots</span> point to the same value.</p>
+          <h3>Keyboard input</h3>
+          <pre class="code"><code>interface DexcoreInputState {
+  readonly down: readonly string[];
+  isDown(key: string): boolean;
+  readonly gameAvailable: boolean;
+  readonly gameDown: readonly DexcoreInputButton[];
+  isGameDown(button: DexcoreInputButton): boolean;
+}
+
+type DexcoreInputButton = 'up' | 'down' | 'left' | 'right' |
+  'up-left' | 'up-right' | 'down-left' | 'down-right' |
+  'jump' | 'light' | 'heavy' | 'dodge' | 'throw';
+
+Dexcore.Input = {
+  UP: 'up', DOWN: 'down', LEFT: 'left', RIGHT: 'right',
+  UP_LEFT: 'up-left', UP_RIGHT: 'up-right',
+  DOWN_LEFT: 'down-left', DOWN_RIGHT: 'down-right',
+  JUMP: 'jump', LIGHT: 'light', HEAVY: 'heavy', DODGE: 'dodge', THROW: 'throw'
+};
+
+interface DexcoreWalkOptions extends DexcoreActionOptions {
+  durationTicks?: number; // 1–120 game ticks
+}
+interface DexcoreSendInputOptions extends DexcoreActionOptions {
+  durationTicks?: number; // 1–120 game ticks
+}
+interface DexcoreActions {
+  readonly attack: DexcoreNamedMoveActions;
+  walk(direction: 'left' | 'right', options?: DexcoreWalkOptions | boolean): void;
+  sendInput(buttons: DexcoreInputButton[] | DexcoreInputButton |
+    Partial&lt;Record&lt;DexcoreInputButton, boolean&gt;&gt;,
+    options?: DexcoreSendInputOptions | boolean): void;
+}</code></pre>
+
+Dexcore.input: DexcoreInputState;
+Dexcore.settings: Readonly&lt;Record&lt;string, boolean | number&gt;&gt;;
+input: DexcoreInputState;
+keys: DexcoreInputState;
+
+onKeyDown(key: string, input: DexcoreInputState): void;
+onKeyUp(key: string, input: DexcoreInputState): void;</code></pre>
+          <h3>Mapped Brawlhalla controls</h3>
+          <p>The key list above contains physical keyboard keys. <span class="inline">gameDown</span> contains game controls such as jump or dodge, matched using the saved Brawlhalla key bindings. Check <span class="inline">gameAvailable</span> first; it is false when those bindings could not be loaded.</p>
+          <div class="example"><pre class="code" tabindex="0"><code><span class="keyword">if</span> (input.gameAvailable &amp;&amp; input.isGameDown(Dexcore.Input.JUMP)) {
+  Dexcore.actions.log(<span class="string">'The mapped jump control is held'</span>);
+}</code></pre>
+            <ol class="steps"><li><span class="inline">gameAvailable</span> confirms Dexcore loaded the game’s control bindings.</li><li><span class="inline">Dexcore.Input.JUMP</span> names the jump control without depending on which keyboard key is assigned to it.</li><li><span class="inline">isGameDown</span> checks whether that mapped control is currently held.</li></ol>
+          </div>
+          <p>The mapped controls are read-only observations. To send controls from a script, use <span class="inline">actions.sendInput</span> in the ACTIONS section.</p>
+        </section>
+        <section id="script-data" class="doc-section">
+          <h2>SCRIPT DATA</h2>
+          <p>Save small JSON values for this script and read them the next time the script runs. Each script has its own saved data. Use <span class="inline">data</span> to read values and <span class="inline">actions.data.save</span> to save a new value.</p>
+          <div class="example"><pre class="code" tabindex="0"><code><span class="keyword">function</span> onAttack(attack, game, actions) {
+  <span class="keyword">if</span> (!attack.isPlayer || attack.moveType !== Dexcore.MoveType.DSIG) <span class="keyword">return</span>;
+
+  <span class="keyword">const</span> previousCount = data.dsigCount || 0;
+  <span class="keyword">const</span> newCount = previousCount + 1;
+
+  actions.data.save(<span class="string">'dsigCount'</span>, newCount);
+  actions.log(<span class="string">`Your DSig count is ${newCount}`</span>);
+}</code></pre>
+            <ol class="steps"><li>The function runs when Dexcore notices an attack.</li><li>The first check skips attacks that are not yours or are not a Down Signature.</li><li><span class="inline">data.dsigCount</span> reads the last saved count. The value starts at zero when it has not been saved yet.</li><li><span class="inline">actions.data.save</span> stores the updated number for this script. Saved values must be JSON data.</li></ol>
+          </div>
+          <p>Save keys must start with a letter and can contain letters, numbers, underscores, or hyphens. Each value can be up to 256 KiB of JSON.</p>
+          <h3>Raw definitions</h3>
+          <pre class="code"><code>interface DexcoreActions {
+  readonly data: { save(key: string, value: unknown): void };
+}
+
+Dexcore.data: Readonly&lt;Record&lt;string, unknown&gt;&gt;;
+data: Readonly&lt;Record&lt;string, unknown&gt;&gt;;</code></pre>
+        </section>
+        <section id="keyboard" class="doc-section">
+          <h2>KEYBOARD</h2>
+          <p>A BRAIN SCRIPT can notice when you press or release a keyboard key. Dexcore can also tell you which keys are currently held. This is read-only: the script sees the key, but does not block or consume it.</p>
+          <p>Use <span class="inline">onKeyDown</span> for a key press and <span class="inline">onKeyUp</span> for a release. The callback gives you the key name and a live list of held keys.</p>
+          <div class="example"><pre class="code" tabindex="0"><code><span class="keyword">function</span> onKeyDown(key, keyState) {
+  <span class="keyword">if</span> (key === <span class="string">'F'</span> &amp;&amp; keyState.isDown(<span class="string">'Control'</span>)) {
+    Dexcore.actions.log(<span class="string">'Control+F pressed'</span>);
+  }
+}
+
+<span class="keyword">function</span> onKeyUp(key, keyState) {
+  <span class="keyword">if</span> (key === <span class="string">'F'</span>) {
+    Dexcore.actions.log(<span class="string">'F released'</span>);
+  }
+}</code></pre>
+            <ol class="steps">
+              <li>Dexcore calls <span class="inline">onKeyDown</span> when a key is pressed. The first line checks whether that key was F.</li>
+              <li><span class="inline">keyState.isDown('Control')</span> checks whether Control is being held at the same time.</li>
+              <li>Dexcore calls <span class="inline">onKeyUp</span> when a key is released. This example writes a message when F is released.</li>
+              <li><span class="inline">Dexcore.actions.log</span> sends a message to the script log. The key itself still reaches the game.</li>
+            </ol>
+          </div>
+          <h3>Check which keys are held</h3>
+          <p>Use <span class="inline">isDown</span> to check one key. Use <span class="inline">down</span> to read the full list. Key names use canonical spelling, such as <span class="inline">'F'</span>, <span class="inline">'Space'</span>, and <span class="inline">'Control'</span>.</p>
+          <div class="example"><pre class="code" tabindex="0"><code><span class="keyword">if</span> (input.isDown(<span class="string">'Space'</span>)) {
+  Dexcore.actions.log(<span class="string">'Space is held'</span>);
+}
+
+<span class="keyword">const</span> heldKeys = input.down;</code></pre>
+            <ol class="steps">
+              <li><span class="inline">input.isDown('Space')</span> returns true while Space is held.</li>
+              <li><span class="inline">input.down</span> gives you a list of all keys currently held.</li>
+            </ol>
+          </div>
+          <p><span class="inline">input</span>, <span class="inline">keys</span>, and <span class="inline">Dexcore.input</span> refer to the same read-only keyboard state.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer class="wrap footer"><a href="../index.html">DEXCORE</a><span>Not affiliated with Brawlhalla or Ubisoft studios in any way. © 2027 All Rights Reserved</span></footer>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
