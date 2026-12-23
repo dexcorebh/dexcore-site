@@ -97,3 +97,7 @@ body:has(.hero) .footer { position:relative; z-index:1; }
 
 
 
+
+/* Remove the pointer hover outline while retaining keyboard focus. */
+.site-header:hover, .site-header:focus-within { outline:none; }
+.site-header:has(a:focus-visible) { outline:5px solid #fff; outline-offset:-5px; }
