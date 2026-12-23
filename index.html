@@ -17,6 +17,9 @@
     <nav class="nav" aria-label="Main navigation"><a href="docs/index.html">Documentation</a><a class="nav-download" href="https://github.com/dexcorebh/dexcore-site/releases/download/ultra-scrollbar-20261223/Dexcore.Beta.exe">DOWNLOAD</a></nav>
   </header>
   <main class="wrap hero">
+    <div class="hero-preview" aria-hidden="true">
+      <video id="hero-video" src="assets/home-hover.mp4" muted playsinline preload="metadata" tabindex="-1"></video>
+    </div>
     <img class="hero-logo" src="assets/dexcorelogo.png" alt="Dexcore">
     <p class="tagline">not a replacement for your skill, but rather a <em>multiplier</em></p>
     <div class="actions"><a class="button" href="https://github.com/dexcorebh/dexcore-site/releases/download/ultra-scrollbar-20261223/Dexcore.Beta.exe">DOWNLOAD</a><a class="button secondary" href="docs/index.html">Read the docs</a></div>
@@ -32,6 +35,55 @@
     </div>
   </section>
   <footer class="wrap footer"><span>DEXCORE</span><span>Not affiliated with Brawlhalla or Ubisoft studios in any way. © 2027 All Rights Reserved</span></footer>
+  <script>
+    const hero = document.querySelector('.hero');
+    const video = document.querySelector('#hero-video');
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let hovered = false;
+    let focused = false;
+    const previewActive = () => (hovered || focused) && !motion.matches;
+    const loopStart = () => video.duration > 5 ? 5 : 0;
+    function updatePreview() {
+      if (!previewActive()) {
+        hero.classList.remove('is-previewing');
+        video.pause();
+        return;
+      }
+      if (video.readyState < 1 || !video.paused) return;
+      video.currentTime = loopStart();
+      video.play().catch(() => {});
+    }
+    hero.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse' || event.pointerType === 'pen') {
+        hovered = true;
+        updatePreview();
+      }
+    });
+    hero.addEventListener('pointerleave', () => {
+      hovered = false;
+      updatePreview();
+    });
+    hero.addEventListener('focusin', () => {
+      focused = true;
+      updatePreview();
+    });
+    hero.addEventListener('focusout', event => {
+      focused = hero.contains(event.relatedTarget);
+      updatePreview();
+    });
+    video.addEventListener('loadedmetadata', updatePreview);
+    video.addEventListener('playing', () => {
+      if (previewActive()) hero.classList.add('is-previewing');
+      else video.pause();
+    });
+    video.addEventListener('ended', () => {
+      if (previewActive()) {
+        video.currentTime = loopStart();
+        video.play().catch(() => {});
+      }
+    });
+    motion.addEventListener('change', updatePreview);
+  </script>
 </body>
 </html>
 
