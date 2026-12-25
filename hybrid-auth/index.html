@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Dexcore Hybrid | Membership</title>
+  <link rel="icon" href="../assets/dex-favicon.svg">
+  <link rel="stylesheet" href="../docs/site.css">
+  <link rel="stylesheet" href="membership.css">
+  <script defer src="membership.js"></script>
+</head>
+<body>
+  <header class="site-header"><a class="brand" href="/" aria-label="Dexcore home"><img class="brand-icon" src="../assets/dex-small-icon.png" alt=""><span>DEXCORE</span></a></header>
+  <main class="membership">
+    <img class="membership-logo" src="../assets/dexcorehybridlogo.png" alt="Dexcore Hybrid">
+    <h1 id="heading">Verify your membership</h1>
+    <p id="message" role="status" aria-live="polite">Open this page from the desktop application to verify your Patreon membership.</p>
+    <form id="verify" method="post" action="https://sussyrakas.onrender.com/dexcore-hybrid/oauth/start" hidden>
+      <input type="hidden" name="ticket" id="ticket">
+      <button class="button" type="submit">Continue with Patreon</button>
+    </form>
+    <a href="/" class="button secondary" id="home">Return home</a>
+    <noscript>JavaScript is required to pair your application securely.</noscript>
+  </main>
+</body>
+</html>
