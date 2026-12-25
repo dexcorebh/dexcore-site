@@ -69,6 +69,27 @@
             <li><span class="inline">stunned</span>, <span class="inline">stunRemainingMs</span>, and <span class="inline">stunRemainingTicks</span> describe the fighter’s current stun state.</li>
             <li><span class="inline">dodgeKnown</span> tells you whether dodge information is available. <span class="inline">dodgeRemainingTicks</span> and <span class="inline">dodgeDirection</span> provide the observed dodge details.</li>
           </ul>
+          <h3>Hybrid-only match data</h3>
+          <p>These extra script values are available in Dexcore Hybrid only. Standard Dexcore does not provide them:</p>
+          <ul class="plain-list">
+            <li><span class="inline">game.worldBounds</span> gives the sampled stage limits in game-world coordinates: <span class="inline">minX</span>, <span class="inline">maxX</span>, <span class="inline">minY</span>, and <span class="inline">maxY</span>.</li>
+            <li><span class="inline">game.plan</span> gives the latest planner input, including its move, direction, and input mask. It can be <span class="inline">null</span> when no planner sample is available.</li>
+            <li>Hybrid’s more precise live stun timing is also Hybrid-only. Check the stun fields before using them.</li>
+          </ul>
+          <div class="example"><pre class="code" tabindex="0"><code><span class="keyword">function</span> onTick(game, events, actions) {
+  <span class="keyword">const</span> bounds = game.worldBounds;
+<span class="keyword">const</span> plan = game.plan;
+
+  <span class="keyword">if</span> (bounds) {
+    actions.log(<span class="string">`Stage X: ${bounds.minX} to ${bounds.maxX}`</span>);
+  }
+
+  <span class="keyword">if</span> (plan) {
+    actions.log(<span class="string">`Planned move: ${plan.move}`</span>);
+  }
+}</code></pre>
+            <ol class="steps"><li><span class="inline">game.worldBounds</span> can be missing, so check it before reading the stage limits.</li><li><span class="inline">game.plan</span> can also be missing when Hybrid has no current planner sample.</li><li>This example logs the stage’s horizontal limits and the latest planned move when those values exist.</li></ol>
+          </div>
           <p>To compare a name, use a supplied legend constant such as <span class="inline">legends.Cassidy</span>. You can also find the constants at <span class="inline">Dexcore.Legend</span> or <span class="inline">Dexcore.Legends</span>. These give you the exact spelling for names with spaces or accents.</p>
           <h3>Move hitbox data</h3>
           <p><span class="inline">worldHitboxes</span> contains estimated hitboxes in game coordinates. Each estimate includes its center, radii, frame range, and whether it is active. <span class="inline">active</span> can be <span class="inline">null</span> when the frame is unknown. Check <span class="inline">facingKnown</span> and <span class="inline">frameKnown</span> before treating an estimate as precise. <span class="inline">facingEstimate</span> remembers the last observed horizontal direction, and <span class="inline">hitboxPhaseFrame</span> estimates the frame since the power changed.</p>
